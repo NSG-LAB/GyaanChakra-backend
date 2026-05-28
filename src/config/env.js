@@ -14,3 +14,13 @@ module.exports = {
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || "15m",
   JWT_REFRESH_EXPIRES_IN: process.env.JWT_REFRESH_EXPIRES_IN || "7d"
 };
+
+// Production safety: require strong secrets
+if (process.env.NODE_ENV === "production") {
+  if (!process.env.JWT_SECRET || process.env.JWT_SECRET === "dev_secret") {
+    throw new Error("Missing or insecure JWT_SECRET environment variable in production");
+  }
+  if (!process.env.JWT_REFRESH_SECRET || process.env.JWT_REFRESH_SECRET === "dev_refresh_secret") {
+    throw new Error("Missing or insecure JWT_REFRESH_SECRET environment variable in production");
+  }
+}

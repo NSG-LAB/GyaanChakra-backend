@@ -111,6 +111,18 @@ CREATE TABLE ai_generated_content (
   FOREIGN KEY (created_by) REFERENCES users(id)
 );
 
+CREATE TABLE refresh_tokens (
+  id INT PRIMARY KEY AUTO_INCREMENT,
+  user_id INT NOT NULL,
+  token VARCHAR(512) NOT NULL UNIQUE,
+  revoked BOOLEAN DEFAULT FALSE,
+  expires_at DATETIME,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE INDEX idx_refresh_token_user ON refresh_tokens(user_id);
+
 CREATE INDEX idx_quiz_results_user ON quiz_results(user_id);
 CREATE INDEX idx_quiz_results_quiz ON quiz_results(quiz_id);
 CREATE INDEX idx_leaderboard_rank ON leaderboard(rank_position);
