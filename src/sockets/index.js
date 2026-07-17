@@ -2,6 +2,13 @@ const { Server } = require("socket.io");
 const env = require("../config/env");
 const { verifyAccessToken } = require("../utils/jwt");
 
+const getRoomKey = (payload = {}) => payload.room_code || payload.roomCode || payload.roomId || payload.room_id;
+
+const emitRoomUpdate = (io, roomKey, userId, status) => {
+  if (!roomKey) return;
+  io.to(roomKey).emit("room:update", { roomCode: roomKey, userId, status });
+};
+
 const initSockets = (server) => {
   const io = new Server(server, {
     cors: { origin: env.CLIENT_ORIGIN, methods: ["GET", "POST"] }
@@ -20,24 +27,40 @@ const initSockets = (server) => {
   });
 
   io.on("connection", (socket) => {
-    // Join room
-    socket.on("room:join", ({ roomId }) => {
-      if (!roomId) return;
-      socket.join(roomId);
-      io.to(roomId).emit("room:update", { userId: socket.user.id, status: "joined" });
+    socket.on("room:join", (payload = {}) => {
+      const roomKey = getRoomKey(payload);
+      if (!roomKey) return;
+
+      socket.join(roomKey);
+      emitRoomUpdate(io, roomKey, socket.user.id, "joined");
     });
 
-    // Quiz score broadcast
-    socket.on("quiz:score", ({ roomId, score }) => {
-      if (!roomId) return;
-      io.to(roomId).emit("quiz:score:update", { userId: socket.user.id, score });
+    socket.on("room:score", (payload = {}) => {
+      const roomKey = getRoomKey(payload);
+      if (!roomKey) return;
+
+      io.to(roomKey).emit("room:score", {
+        roomCode: roomKey,
+        userId: socket.user.id,
+        score: payload.score
+      });
     });
 
-    // Clean disconnect — announce to rooms the user was part of
+    socket.on("quiz:score", (payload = {}) => {
+      const roomKey = getRoomKey(payload);
+      if (!roomKey) return;
+
+      io.to(roomKey).emit("quiz:score:update", {
+        roomCode: roomKey,
+        userId: socket.user.id,
+        score: payload.score
+      });
+    });
+
     socket.on("disconnect", () => {
       const rooms = Array.from(socket.rooms).filter((r) => r !== socket.id);
       rooms.forEach((roomId) => {
-        io.to(roomId).emit("room:update", { userId: socket.user?.id || null, status: "left" });
+        emitRoomUpdate(io, roomId, socket.user?.id || null, "left");
       });
     });
   });

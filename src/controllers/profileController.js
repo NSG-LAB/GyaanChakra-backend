@@ -1,24 +1,17 @@
-/**
- * Profile controller
- * - getProfile: returns authenticated user's profile
- *
- * Uses lazy requires so missing model files don't break startup.
- */
+const profileService = require('../services/profileService');
+const { profileIdParam } = require('../validations/profileValidation');
 
 const getProfile = async (req, res) => {
   try {
     const userId = req.user && req.user.id;
     if (!userId) return res.status(401).json({ error: 'Authentication required' });
 
-    let Profile;
-    try {
-      Profile = require('../models/profileModel');
-    } catch (e) {
-      console.warn('profileModel not found; returning placeholder profile');
-      return res.json({ profile: null, message: 'Profile model not implemented yet' });
+    const { error } = profileIdParam.validate({ id: userId }, { stripUnknown: true });
+    if (error) {
+      return res.status(400).json({ error: error.details[0].message });
     }
 
-    const profile = await Profile.findByUserId(userId);
+    const profile = await profileService.getProfileByUserId(userId);
     if (!profile) return res.status(404).json({ error: 'Profile not found' });
 
     return res.json({ profile });

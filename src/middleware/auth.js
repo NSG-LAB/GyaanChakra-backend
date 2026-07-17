@@ -15,4 +15,14 @@ const auth = (req, res, next) => {
   }
 };
 
+const requireRole = (...allowedRoles) => (req, res, next) => {
+  const role = req.user && req.user.role;
+  if (!role || !allowedRoles.includes(role)) {
+    return res.status(403).json({ message: "Forbidden" });
+  }
+
+  return next();
+};
+
 module.exports = auth;
+module.exports.requireRole = requireRole;
